@@ -38,7 +38,7 @@ def _install_nvda_stubs():
             return None
     _module("appModuleHandler", AppModule=AppModule)
     _module("comtypes", COMError=type("COMError", (Exception,), {}))
-    roles = types.SimpleNamespace(LIST="list", LISTITEM="listitem", DATAITEM="dataitem", EDITABLETEXT="edit", DIALOG="dialog", SLIDER="slider", GRAPHIC="graphic", TOGGLEBUTTON="toggle", BUTTON="button", MENUITEM="menuitem", POPUPMENU="popupmenu", CHECKBOX="checkbox", COMBOBOX="combobox")
+    roles = types.SimpleNamespace(LIST="list", LISTITEM="listitem", DATAITEM="dataitem", EDITABLETEXT="edit", DIALOG="dialog", SLIDER="slider", STATICTEXT="statictext", GRAPHIC="graphic", TOGGLEBUTTON="toggle", BUTTON="button", MENUITEM="menuitem", POPUPMENU="popupmenu", CHECKBOX="checkbox", COMBOBOX="combobox")
     states = types.SimpleNamespace(UNAVAILABLE="unavailable", PRESSED="pressed", CHECKED="checked", EDITABLE="editable", OFFSCREEN="offscreen")
     _module("controlTypes", Role=roles, State=states)
 
@@ -192,6 +192,32 @@ class SonosTests(unittest.TestCase):
             (30011, "PART_Scrubber"),
             nvda["UIAHandler"].handler.baseCacheRequest,
         )
+
+    def test_group_music_rows_speak_text_after_album_art(self):
+        app = sonos.AppModule()
+        UIA = nvda["NVDAObjects.UIA"].UIA
+        role = nvda["controlTypes"].Role
+        model = "Sonos.Controller.Desktop.SCLib.ViewModel.ZoneGroupViewModel"
+        row = UIA(role=role.LISTITEM, name=model)
+        row.parent = UIA(UIAAutomationId="GroupsNowPlayingListView")
+        classes = []
+        app.chooseNVDAObjectOverlayClasses(row, classes)
+        self.assertEqual(classes, [sonos.GroupMusicItem])
+        row.parent = UIA(UIAAutomationId="itemsList")
+        classes = []
+        app.chooseNVDAObjectOverlayClasses(row, classes)
+        self.assertEqual(classes, [])
+
+        source = UIA(role=role.STATICTEXT, name="Radio")
+        detail = UIA(role=role.STATICTEXT, name="Left Coast 70s")
+        item = sonos.GroupMusicItem(name=model, children=[
+            UIA(role=role.GRAPHIC, name="Cover"), source, detail,
+        ])
+        self.assertEqual(item._get_name(), "Radio Left Coast 70s")
+        source.name, detail.name = "CH 88 - SiriusXM NFL Radio", ""
+        self.assertEqual(item._get_name(), source.name)
+        item.children = []
+        self.assertEqual(item._get_name(), model)
 
     def test_shortcut_overlay_is_scoped_to_sonos_shortcut_items(self):
         app = sonos.AppModule()

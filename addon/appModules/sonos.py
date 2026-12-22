@@ -191,6 +191,13 @@ class ShortcutItem(UIA):
         return name or super()._get_name()
 
 
+class GroupMusicItem(UIA):
+    def _get_name(self):
+        # Album art precedes the source and optional now-playing text.
+        labels = (_text(child) for child in self.children if child.role == controlTypes.Role.STATICTEXT)
+        return " ".join(filter(None, labels)) or super()._get_name()
+
+
 class ButtonLabels(UIA):
     description = ""
     keyboardShortcut = ""
@@ -409,6 +416,12 @@ class AppModule(appModuleHandler.AppModule):
                     clsList.insert(0, AlarmEnabledCheckbox)
             except COMError:
                 pass  # The dialog may close while NVDA is creating the object.
+        elif (
+            obj.role == controlTypes.Role.LISTITEM
+            and obj.name == "Sonos.Controller.Desktop.SCLib.ViewModel.ZoneGroupViewModel"
+            and getattr(obj.parent, "UIAAutomationId", None) == "GroupsNowPlayingListView"
+        ):
+            clsList.insert(0, GroupMusicItem)
         elif (
             obj.role == controlTypes.Role.DATAITEM
             and (obj.name or "").startswith("Sonos.Controller.Desktop.Main.KeyboardShortcut")
